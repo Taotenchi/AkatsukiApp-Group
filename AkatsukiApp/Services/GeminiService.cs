@@ -12,7 +12,7 @@ namespace AkatsukiApp.Services
 {
     public class GeminiService
     {
-        private const string ApiKey = "AIzaSyDaTaG8pvm14K6T0twI_Kw348o2Tt_zd40";
+        private const string ApiKey = AppConfig.ApiKey;
 
         // Dùng bản Flash (có khả năng nghe & đọc nhanh nhất)
         private const string ApiUrl = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";

@@ -4,3 +4,4 @@ obj/
 *.user
 *.db
 *.suo
+AppConfig.cs

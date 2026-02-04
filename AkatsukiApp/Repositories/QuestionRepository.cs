@@ -6,7 +6,7 @@ namespace AkatsukiApp.Repositories
 {
     public class QuestionRepository
     {
-        private const string ConnectionString = "Data Source=AkatsukiDB.db;Version=3;";
+        private const string ConnectionString = "Data Source=AkatsukiDB_NewAudio.db;Version=3;";
 
         public QuestionRepository()
         {
