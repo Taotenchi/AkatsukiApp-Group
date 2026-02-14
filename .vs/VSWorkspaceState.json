@@ -1,0 +1,12 @@
+{
+  "ExpandedNodes": [
+    "",
+    "\\AkatsukiApp",
+    "\\AkatsukiApp\\Models",
+    "\\AkatsukiApp\\Repositories",
+    "\\AkatsukiApp\\Services",
+    "\\AkatsukiApp\\Views"
+  ],
+  "SelectedNode": "\\AkatsukiApp\\Views\\LecturerWindow.xaml",
+  "PreviewInSolutionExplorer": false
+}

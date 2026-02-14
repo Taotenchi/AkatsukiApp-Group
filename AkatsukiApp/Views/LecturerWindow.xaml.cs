@@ -1,155 +1,113 @@
-﻿#nullable disable // Tắt cảnh báo Nullable
-using System;
-using System.IO;
-using Microsoft.Win32;
+﻿using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Windows;
-using AkatsukiApp.Models;
-using AkatsukiApp.Repositories;
+using System.Windows.Media;
+using Microsoft.Win32;
 using AkatsukiApp.Services;
+using AkatsukiApp.Models;
 
 namespace AkatsukiApp.Views
 {
     public partial class LecturerWindow : Window
     {
         private GeminiService _geminiService;
-        private QuestionRepository _questionRepo;
-
-        // Biến lưu tên file nhạc hiện tại
         private string _selectedAudioPath = "";
 
         public LecturerWindow()
         {
             InitializeComponent();
             _geminiService = new GeminiService();
-            _questionRepo = new QuestionRepository();
-            LoadData();
         }
 
-        private void LoadData()
-        {
-            gridQuestions.ItemsSource = _questionRepo.GetAll();
-        }
-
-        // 1. XỬ LÝ NÚT CHỌN FILE AUDIO
         private void btnUploadAudio_Click(object sender, RoutedEventArgs e)
         {
             OpenFileDialog openFileDialog = new OpenFileDialog();
-            openFileDialog.Filter = "Audio Files|*.mp3;*.wav;*.wma";
+            openFileDialog.Filter = "Audio Files|*.mp3;*.wav;*.m4a;*.ogg;*.wma";
 
             if (openFileDialog.ShowDialog() == true)
             {
-                // Logic copy file vào thư mục dự án
-                string sourceFile = openFileDialog.FileName;
-                string fileName = Path.GetFileName(sourceFile);
-
-                string destFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "AudioData");
-                if (!Directory.Exists(destFolder)) Directory.CreateDirectory(destFolder);
-
-                string destFile = Path.Combine(destFolder, fileName);
-                File.Copy(sourceFile, destFile, true);
-
-                // Lưu lại tên file
-                _selectedAudioPath = fileName;
-
-                // Cập nhật giao diện
-                txtAudioPath.Text = fileName;
-                txtAudioPath.Foreground = System.Windows.Media.Brushes.Green;
-
-                // 🔥 Kích hoạt nút Dịch sau khi đã có file
+                _selectedAudioPath = openFileDialog.FileName;
+                txtAudioPath.Text = Path.GetFileName(_selectedAudioPath);
+                txtAudioPath.Foreground = Brushes.Black;
+                txtAudioPath.FontWeight = FontWeights.Bold;
                 btnTranscribe.IsEnabled = true;
             }
         }
 
-        // 2. XỬ LÝ NÚT DỊCH AUDIO SANG VĂN BẢN (Mới)
         private async void btnTranscribe_Click(object sender, RoutedEventArgs e)
         {
             if (string.IsNullOrEmpty(_selectedAudioPath)) return;
 
-            // Khóa nút để tránh bấm nhiều lần
-            btnTranscribe.Content = "👂 Đang nghe...";
             btnTranscribe.IsEnabled = false;
-            txtStatus.Text = "AI đang nghe file ghi âm...";
+            btnUploadAudio.IsEnabled = false;
+            progressBarAI.Visibility = Visibility.Visible;
+            txtStatus.Text = "🤖 AI đang nghe và phân tích nội dung...";
 
             try
             {
-                // Lấy đường dẫn đầy đủ của file vừa chọn
-                string fullPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "AudioData", _selectedAudioPath);
-
-                // Gọi AI dịch
-                string transcript = await _geminiService.TranscribeAudioAsync(fullPath);
-
-                // Điền kết quả vào ô nhập liệu
+                string transcript = await _geminiService.TranscribeAudioAsync(_selectedAudioPath);
                 txtTranscript.Text = transcript;
-                txtStatus.Text = "✅ Đã dịch xong!";
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Lỗi dịch Audio: " + ex.Message);
-                txtStatus.Text = "❌ Lỗi dịch.";
-            }
-            finally
-            {
-                // Mở lại nút
-                btnTranscribe.Content = "🔊 Dịch sang chữ";
-                btnTranscribe.IsEnabled = true;
-            }
-        }
-
-        // 3. XỬ LÝ NÚT TẠO CÂU HỎI
-        private async void btnGenerate_Click(object sender, RoutedEventArgs e)
-        {
-            string text = txtTranscript.Text;
-
-            if (string.IsNullOrWhiteSpace(text))
-            {
-                MessageBox.Show("Bạn chưa có nội dung Transcript! Hãy nhập hoặc dùng chức năng Dịch Audio.", "Nhắc nhở");
-                return;
-            }
-
-            btnGenerate.IsEnabled = false;
-            btnGenerate.Content = "⏳ Đang suy nghĩ...";
-            txtStatus.Text = "AI đang soạn câu hỏi...";
-
-            try
-            {
-                // Gọi AI tạo câu hỏi từ văn bản Transcript
-                List<Question> newQuestions = await _geminiService.GenerateQuestionsAsync(text);
-
-                if (newQuestions != null && newQuestions.Count > 0)
-                {
-                    foreach (var q in newQuestions)
-                    {
-                        // Gán file nhạc vào câu hỏi (nếu có chọn)
-                        q.AudioPath = _selectedAudioPath;
-                        _questionRepo.SaveQuestion(q);
-                    }
-
-                    txtStatus.Text = $"✅ Thành công! Đã thêm {newQuestions.Count} câu hỏi.";
-                    txtTranscript.Clear();
-
-                    // Reset lại trạng thái
-                    _selectedAudioPath = "";
-                    txtAudioPath.Text = "Chưa chọn file nào";
-                    txtAudioPath.Foreground = System.Windows.Media.Brushes.Gray;
-                    btnTranscribe.IsEnabled = false;
-
-                    LoadData();
-                }
-                else
-                {
-                    txtStatus.Text = "⚠️ AI không trả về kết quả nào.";
-                }
+                txtStatus.Text = "✨ Phân tích hoàn tất! Bạn có thể tạo câu hỏi ngay.";
+                txtStatus.Foreground = (Brush)new BrushConverter().ConvertFrom("#059669");
             }
             catch (Exception ex)
             {
                 MessageBox.Show("Lỗi: " + ex.Message);
                 txtStatus.Text = "❌ Có lỗi xảy ra.";
+                txtStatus.Foreground = Brushes.Red;
+            }
+            finally
+            {
+                btnTranscribe.IsEnabled = true;
+                btnUploadAudio.IsEnabled = true;
+                progressBarAI.Visibility = Visibility.Collapsed;
+            }
+        }
+
+        private async void btnGenerate_Click(object sender, RoutedEventArgs e)
+        {
+            if (string.IsNullOrEmpty(txtTranscript.Text) || txtTranscript.Text.Contains("..."))
+            {
+                MessageBox.Show("Vui lòng thực hiện Bước 2 trước!", "Thông báo");
+                return;
+            }
+
+            btnGenerate.IsEnabled = false;
+            progressBarAI.Visibility = Visibility.Visible;
+            txtStatus.Text = "🚀 Đang thiết kế bộ đề thi...";
+
+            try
+            {
+                List<Question> questions = await _geminiService.GenerateQuestionsAsync(txtTranscript.Text);
+                string fileName = Path.GetFileName(_selectedAudioPath);
+
+                foreach (var q in questions)
+                {
+                    q.AudioPath = fileName;
+                }
+
+                gridQuestions.ItemsSource = questions;
+                txtStatus.Text = $"✅ Đã tạo xong {questions.Count} câu hỏi!";
+                txtStatus.Foreground = (Brush)new BrushConverter().ConvertFrom("#059669");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Lỗi: " + ex.Message);
             }
             finally
             {
                 btnGenerate.IsEnabled = true;
-                btnGenerate.Content = "✨ TẠO CÂU HỎI VỚI AI";
+                progressBarAI.Visibility = Visibility.Collapsed;
+            }
+        }
+
+        private void btnLogout_Click(object sender, RoutedEventArgs e)
+        {
+            if (MessageBox.Show("Xác nhận đăng xuất?", "Akatsuki AI", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
+            {
+                new LoginWindow().Show();
+                this.Close();
             }
         }
     }

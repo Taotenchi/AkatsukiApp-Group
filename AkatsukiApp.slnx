@@ -1,3 +1,6 @@
 <Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="AkatsukiApp/AppConfig.cs" />
+  </Folder>
   <Project Path="AkatsukiApp/AkatsukiApp.csproj" />
 </Solution>
